@@ -38,7 +38,7 @@
   <!-- Same servicing release as EF Core: the EF stores pull EF Core Relational, which is pinned above -->
   <ItemGroup Label="Identity">
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="11.0.1" />
   </ItemGroup>
   <!-- SMTP (plan A12). The API gets ValidateDataAnnotations from the shared framework; Infrastructure, which checks
        SmtpOptions, needs the package: keep it on the Microsoft.Extensions.Options version EF Core brings. -->
