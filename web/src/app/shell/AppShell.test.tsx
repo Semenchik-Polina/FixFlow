@@ -10,9 +10,9 @@ import { server } from '../../test/server';
 
 vi.mock('../../api/navigation', () => ({ redirectToLogin: vi.fn() }));
 
-// jsdom has no matchMedia, so the shell renders its mobile layout here
 describe('AppShell on a small screen', () => {
   it('opens the navigation from the menu button', async () => {
+    vi.spyOn(MediaQueryList.prototype, 'matches', 'get').mockReturnValue(false);
     const user = userEvent.setup();
     givenSignedIn(aMembership('acme'));
     renderRoute('/acme');

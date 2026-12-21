@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -126,27 +126,22 @@ describe('PropertiesPage', () => {
     expect(router.state.location.pathname).toBe(`/acme/properties/${created.id}`);
   });
 
-  // jsdom has no media queries, so the shell has its small-screen layout: the navigation opens from the menu button
-
   it.each<Role>(['Technician', 'Tenant'])('shows "Page not found" to a %s, and no navigation to it', async (role) => {
-    const user = userEvent.setup();
     givenSignedIn(aMembership('acme', [role]));
     renderRoute('/acme/properties');
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Open navigation' }));
-    expect(await screen.findByRole('link', { name: 'Home' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Properties' })).not.toBeInTheDocument();
+    const navigation = within(await screen.findByRole('navigation', { name: 'Main navigation' }));
+    expect(navigation.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(navigation.queryByRole('link', { name: 'Properties' })).not.toBeInTheDocument();
   });
 
-  it('is in the navigation of Managers and Admins', async () => {
-    const user = userEvent.setup();
+  it('is in the navigation of an Admin', async () => {
     givenSignedIn(aMembership('acme', ['Admin']));
     server.use(getListPropertiesMockHandler(aPage([])));
     renderRoute('/acme/properties');
 
-    await user.click(await screen.findByRole('button', { name: 'Open navigation' }));
-
-    expect(await screen.findByRole('link', { name: 'Properties' })).toHaveAttribute('href', '/acme/properties');
+    const navigation = within(await screen.findByRole('navigation', { name: 'Main navigation' }));
+    expect(navigation.getByRole('link', { name: 'Properties' })).toHaveAttribute('href', '/acme/properties');
   });
 });
