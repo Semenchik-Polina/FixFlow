@@ -35,8 +35,7 @@ internal sealed partial class TestInfrastructure : IAsyncDisposable
             .WithEnvironment("FIXFLOW_DB_NAME", DatabaseName)
             .WithEnvironment("FIXFLOW_DB_USER", AppUser)
             .WithEnvironment("FIXFLOW_DB_PASSWORD", AppPassword)
-            .WithResourceMapping(
-                new DirectoryInfo(Path.Combine(ComposeImages.ComposeDirectory, "initdb")), "/docker-entrypoint-initdb.d/")
+            .WithResourceMapping(DirectoryPath.Of(Path.Combine(ComposeImages.ComposeDirectory, "initdb")), DirectoryPath.Of("/docker-entrypoint-initdb.d/"))
             .Build();
 
         // The flags Compose passes: the Blob SDK may send a newer API version than this Azurite knows
