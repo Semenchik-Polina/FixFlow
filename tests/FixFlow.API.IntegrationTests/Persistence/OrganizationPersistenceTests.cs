@@ -23,7 +23,7 @@ public class OrganizationPersistenceTests(FixFlowApiFactory api)
         Assert.Equal(organization.Id, saved.OrganizationId);
         Assert.Equal(user.Id, saved.UserId);
         Assert.Equal(MembershipStatus.Active, saved.Status);
-        Assert.Equal([Role.Technician, Role.Manager], saved.Roles.Select(r => r.Role).Order());
+        Assert.Equal([Role.Technician, Role.Manager], saved.Roles.Order());
     }
 
     [Fact]
@@ -35,16 +35,19 @@ public class OrganizationPersistenceTests(FixFlowApiFactory api)
 
         await using (var scope = api.Persistence.CreateScope(member))
         {
-            var saved = await scope.Db.OrganizationMemberships.SingleAsync(m => m.Id == membership.Id, _ct);
+            var saved = Assert.IsType<OrganizationMembership>(await scope.Db.FindOrganizationMembershipAsync(membership.Id, _ct));
+            Assert.Equal([Role.Technician, Role.Manager], saved.Roles.Order());
             saved.ChangeRoles([Role.Technician, Role.Admin]);
+            Assert.Same(saved, await scope.Db.FindOrganizationMembershipAsync(membership.Id, _ct));
+            Assert.Equal([Role.Technician, Role.Admin], saved.Roles.Order());
             await scope.Db.SaveChangesAsync(_ct);
         }
 
         await using var reader = api.Persistence.CreateScope(member);
         var roles = await reader.Db.OrganizationMemberships
             .Where(m => m.Id == membership.Id)
-            .SelectMany(m => m.Roles.Select(r => r.Role))
-            .ToListAsync(_ct);
+            .Select(m => m.Roles)
+            .SingleAsync(_ct);
         Assert.Equal([Role.Technician, Role.Admin], roles.Order());
     }
 
@@ -59,12 +62,23 @@ public class OrganizationPersistenceTests(FixFlowApiFactory api)
     }
 
     [Fact]
-    public async Task MembershipRoles_QueriedOnTheirOwn_Throw()
+    public async Task ChangeRoles_OfMembershipAttachedInAnotherOrganization_Throws()
     {
-        await using var scope = api.Persistence.CreateScope(TestCurrentUser.InNewOrganization());
+        var (organization, user) = await CreateOrganizationAndUserAsync();
+        var owner = TestCurrentUser.InOrganization(organization);
+        var membership = await SaveMembershipAsync(owner, user, Role.Admin);
 
-        // Owned by the membership: reachable only through it, so only under the organization filter
-        await Assert.ThrowsAsync<InvalidOperationException>(() => scope.Db.Set<MembershipRole>().ToListAsync(_ct));
+        await using (var scope = api.Persistence.CreateScope(TestCurrentUser.InNewOrganization()))
+        {
+            scope.Db.Attach(membership);
+            membership.ChangeRoles([Role.Tenant]);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => scope.Db.SaveChangesAsync(_ct));
+        }
+
+        await using var reader = api.Persistence.CreateScope(owner);
+        var saved = await reader.Db.OrganizationMemberships.SingleAsync(m => m.Id == membership.Id, _ct);
+        Assert.Equal([Role.Admin], saved.Roles);
     }
 
     [Fact]
@@ -88,7 +102,7 @@ public class OrganizationPersistenceTests(FixFlowApiFactory api)
         await SaveMembershipAsync(member, user, Role.Tenant);
 
         await using var scope = api.Persistence.CreateScope(member);
-        scope.Db.OrganizationMemberships.Add(
+        scope.Db.AddOrganizationMembership(
             OrganizationMembership.Create(user.Id, [Role.Technician], FixFlowApiFactory.SharedNow));
 
         await DatabaseAssertions.AssertUniqueViolationAsync(
@@ -113,7 +127,7 @@ public class OrganizationPersistenceTests(FixFlowApiFactory api)
     {
         await using var scope = api.Persistence.CreateScope(member);
         var membership = OrganizationMembership.Create(user.Id, roles, FixFlowApiFactory.SharedNow);
-        scope.Db.OrganizationMemberships.Add(membership);
+        scope.Db.AddOrganizationMembership(membership);
         await scope.Db.SaveChangesAsync(_ct);
         return membership;
     }

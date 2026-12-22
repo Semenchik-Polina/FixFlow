@@ -35,7 +35,7 @@ public static class AppDatabaseExtensions
     public static Task JoinAsync(this FixFlowApiFactory api, Guid organizationId, Guid userId, params Role[] roles) =>
         api.InOrganizationAsync(organizationId, db =>
         {
-            db.OrganizationMemberships.Add(
+            db.AddOrganizationMembership(
                 OrganizationMembership.Create(userId, roles, api.Clock.GetCurrentInstant()));
             return db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
@@ -49,10 +49,12 @@ public static class AppDatabaseExtensions
         this FixFlowApiFactory api, Guid organizationId, Guid userId, Action<OrganizationMembership> change) =>
         api.InOrganizationAsync(organizationId, async db =>
         {
-            var membership = await db.OrganizationMemberships.SingleAsync(
-                m => m.UserId == userId, TestContext.Current.CancellationToken);
+            var ct = TestContext.Current.CancellationToken;
+            var membershipId = await db.OrganizationMemberships.Where(m => m.UserId == userId).Select(m => m.Id).SingleAsync(ct);
+            var membership = await db.FindOrganizationMembershipAsync(membershipId, ct)
+                ?? throw new InvalidOperationException("The test membership no longer exists.");
             change(membership);
-            return await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            return await db.SaveChangesAsync(ct);
         });
 
     /// <summary>The account with this email as Identity finds it (normalized), or null.</summary>

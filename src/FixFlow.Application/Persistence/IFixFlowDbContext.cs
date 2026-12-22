@@ -24,8 +24,8 @@ public interface IFixFlowDbContext
     /// <summary>Every organization: they are the boundary, found by slug before any organization context exists.</summary>
     DbSet<Organization> Organizations { get; }
 
-    /// <summary>The request's organization's memberships only (organization filter), each with its roles.</summary>
-    DbSet<OrganizationMembership> OrganizationMemberships { get; }
+    /// <summary>The request's organization's memberships and their roles, for reads.</summary>
+    IQueryable<OrganizationMembershipRead> OrganizationMemberships { get; }
 
     /// <summary>The request's organization's properties that aren't archived (organization and soft-delete filters).</summary>
     DbSet<Property> Properties { get; }
@@ -46,7 +46,13 @@ public interface IFixFlowDbContext
     /// filter off for the whole query, so join it to <see cref="Organizations"/> and its own roles only: any
     /// organization-owned set joined in would be read across every organization.
     /// </summary>
-    IQueryable<OrganizationMembership> OwnMemberships { get; }
+    IQueryable<OrganizationMembershipRead> OwnMemberships { get; }
+
+    /// <summary>Tracks a new membership and its roles for insertion in the current organization.</summary>
+    void AddOrganizationMembership(OrganizationMembership membership);
+
+    /// <summary>Loads a membership with its roles for changes in the current organization.</summary>
+    Task<OrganizationMembership?> FindOrganizationMembershipAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>For a command that saves more than once in one transaction (<c>BeginTransactionAsync</c>).</summary>
     DatabaseFacade Database { get; }

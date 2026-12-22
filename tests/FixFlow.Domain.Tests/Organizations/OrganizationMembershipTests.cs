@@ -85,17 +85,6 @@ public class OrganizationMembershipTests
     }
 
     [Fact]
-    public void ChangeRoles_RoleThatStays_KeepsItsEntry()
-    {
-        var membership = OrganizationMembership.Create(_userId, [Role.Tenant, Role.Technician], _joinedAt);
-        var technician = membership.Roles.Single(r => r.Role == Role.Technician);
-
-        membership.ChangeRoles([Role.Technician, Role.Manager]);
-
-        Assert.Same(technician, membership.Roles.Single(r => r.Role == Role.Technician));
-    }
-
-    [Fact]
     public void ChangeRoles_NoRoles_ThrowsAndKeepsRoles()
     {
         var membership = OrganizationMembership.Create(_userId, [Role.Manager], _joinedAt);
@@ -238,7 +227,7 @@ public class OrganizationMembershipTests
     }
 
     private static Role[] RolesOf(OrganizationMembership membership) =>
-        [.. membership.Roles.Select(r => r.Role).Order()];
+        [.. membership.Roles.Order()];
 
     /// <summary>A new membership whose <see cref="MembershipCreated"/> was already dispatched.</summary>
     private static OrganizationMembership Created(params Role[] roles)
