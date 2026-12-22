@@ -93,7 +93,7 @@ public class OwnAccountQueryTests(FixFlowApiFactory api)
     {
         await using var scope = api.Persistence.CreateScope(TestCurrentUser.InOrganization(organization));
         var membership = OrganizationMembership.Create(user.Id, [Role.Admin], FixFlowApiFactory.SharedNow);
-        scope.Db.OrganizationMemberships.Add(membership);
+        scope.Db.AddOrganizationMembership(membership);
         await scope.Db.SaveChangesAsync(_ct);
         return membership;
     }

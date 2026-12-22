@@ -76,8 +76,8 @@ FixFlow.API/Endpoints/WorkOrderEndpoints.cs   # IEndpointModule, Prefix "/work-o
   domain event. Allowed transitions/roles: `ARCHITECTURE.md` §7.
 - Business rule violations throw `DomainException` (mapped to **422** Problem Details);
   concurrency conflicts map to **409**; not found / not authorized to see → **404**.
-- Entities derive from `Entity` (UUIDv7 `Id`), aggregates from `AggregateRoot`. An aggregate's owned child type
-  (`MembershipRole`) has no id of its own: its owner and its value are its key.
+- Entities derive from `Entity` (UUIDv7 `Id`), aggregates from `AggregateRoot`. Memberships hold read-only
+  sets of `Role` values. Infrastructure maps those values to role rows keyed by the parent ID and role.
 - Domain events: past-tense `IDomainEvent` records (`WorkOrderAssigned`), raised with `Raise(...)` on the aggregate,
   dispatched in two phases during `SaveChangesAsync` (ADR 0005, plan P12):
   - **in-transaction** handlers (`IInTransactionEventHandler<TEvent>`) keep other aggregates consistent (WO Closed →
@@ -149,10 +149,13 @@ var items = await db.WorkOrders.VisibleTo(user).Where(...).Select(...).ToPageAsy
 
 ### Organization context (memberships)
 
-- `User` is global; access to an organization is an `OrganizationMembership` (Active/Suspended) with `MembershipRole`s.
+- `User` is global. Access to an organization is an `OrganizationMembership` (Active/Suspended) with a set of roles.
 - `User` (Application) has no organization filter, so `IFixFlowDbContext` has no set of users: reach other users only
   through queries scoped to the organization (its memberships), or the caller's own account (plan P22). A model test
-  keeps the interface to organization-owned sets plus `Organizations`, and the two scoped reads on its allow-list:
+  keeps the interface to organization-owned sets plus `Organizations` and the scoped reads on its allow-list:
+  - `OrganizationMemberships` projects memberships and roles in the current organization. Use
+    `FindOrganizationMembershipAsync` to load a tracked aggregate for changes and `AddOrganizationMembership` to
+    insert one.
   - `OwnAccount`: the caller's user row;
   - `OwnMemberships`: the caller's memberships in every organization, the one query that turns off the organization
     filter, because they decide which organizations the caller may enter (`/me`, T1.5's resolution). The filter is

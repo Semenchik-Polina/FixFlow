@@ -60,6 +60,8 @@ public partial class ModelConventionTests(FixFlowApiFactory api)
         var violations = (await ModelAsync(nameof(FixFlowDbContext)))
             .GetEntityTypes()
             .Select(RootOwner)
+            // Its membership supplies the organization; MembershipRoles_AreScopedThroughTheirMembership checks it.
+            .Where(t => t.GetTableName() != "membership_roles")
             .Where(t => !typeof(IOrganizationOwned).IsAssignableFrom(t.ClrType) && !global.Contains(t.ClrType))
             .Select(t => t.DisplayName())
             .Distinct();
@@ -79,6 +81,8 @@ public partial class ModelConventionTests(FixFlowApiFactory api)
         Type[] globalSets = [typeof(Organization)];
         string[] scopedQueries =
         [
+            // The request's organization, including the roles projected by Infrastructure
+            nameof(IFixFlowDbContext.OrganizationMemberships),
             // The caller's own row
             nameof(IFixFlowDbContext.OwnAccount),
             // The caller's own memberships in every organization, read before any organization context exists
@@ -238,6 +242,16 @@ public partial class ModelConventionTests(FixFlowApiFactory api)
             .Select(t => t.DisplayName());
 
         Assert.Empty(violations);
+    }
+
+    [Fact]
+    public async Task MembershipRoles_AreScopedThroughTheirMembership()
+    {
+        var model = await ModelAsync(nameof(FixFlowDbContext));
+        var roles = Assert.Single(model.GetEntityTypes(), type => type.GetTableName() == "membership_roles");
+
+        Assert.NotNull(roles.FindDeclaredQueryFilter(QueryFilters.Organization));
+        Assert.Equal(typeof(OrganizationMembership), Assert.Single(roles.GetForeignKeys()).PrincipalEntityType.ClrType);
     }
 
     [Fact]

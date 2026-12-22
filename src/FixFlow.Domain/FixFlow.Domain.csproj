@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FixFlow.Infrastructure" />
     <PackageReference Include="NodaTime" />
   </ItemGroup>
 

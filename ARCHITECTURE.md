@@ -280,8 +280,8 @@ Workers are added in Phase 2; until then the solution contains only Hosting, Api
 |---|---|
 | `Organization` | Customer of the SaaS and the multi-tenancy boundary. Has a unique `Slug` used in URLs and the `X-Organization` header |
 | `User` | Global identity user (email globally unique). Not organization-owned |
-| `OrganizationMembership` | Links a user to an organization; `Status` Active/Suspended |
-| `MembershipRole` | Roles of a membership (one or more per membership) |
+| `OrganizationMembership` | Links a user to an organization with an Active or Suspended status and a set of roles |
+| `membership_roles` | Infrastructure maps each membership's roles to rows keyed by membership ID and role |
 | `Property` | Building/site. Has address and **IANA `TimeZoneId`** |
 | `Unit` | Apartment/space within a property |
 | `TenantUnit` | Links tenant users to units (a tenant may rent several units) |
@@ -384,7 +384,7 @@ Rules live in **one place**: the `WorkOrder` aggregate, using a Stateless state 
 ```
 User (global identity: email, password, MFA, profile)
  └─ OrganizationMembership (UserId, OrganizationId, Status: Active | Suspended, JoinedAt)
-     └─ MembershipRole (MembershipId, Role)      // Tenant, Technician, Manager, Admin
+     └─ Set of Role values                     // Tenant, Technician, Manager, Admin
 ```
 
 - **One global account per person.** Email is globally unique (ASP.NET Identity default).

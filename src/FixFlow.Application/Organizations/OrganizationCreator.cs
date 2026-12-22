@@ -36,7 +36,7 @@ internal sealed class OrganizationCreator(IFixFlowDbContext db, ICurrentUser cur
         }
 
         db.Organizations.Add(organization);
-        db.OrganizationMemberships.Add(
+        db.AddOrganizationMembership(
             OrganizationMembership.Create(founderId, [Role.Admin], clock.GetCurrentInstant()));
 
         try

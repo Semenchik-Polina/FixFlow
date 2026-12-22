@@ -22,7 +22,7 @@ namespace FixFlow.Infrastructure.Persistence;
 /// its marker interfaces, so configurations only map their own columns. Saving dispatches domain events in two
 /// phases (ADR 0005); the interceptors stamp the organization and the audit fields.
 /// </summary>
-public class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlowDbContext
+public partial class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlowDbContext
 {
     /// <summary>In-transaction handlers may raise further events; more rounds than this means a cycle.</summary>
     private const int MaxInTransactionRounds = 10;
@@ -55,19 +55,12 @@ public class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlowDbConte
 
     public DbSet<Organization> Organizations => Set<Organization>();
 
-    public DbSet<OrganizationMembership> OrganizationMemberships => Set<OrganizationMembership>();
 
     public DbSet<Property> Properties => Set<Property>();
 
     public DbSet<Unit> Units => Set<Unit>();
 
     public IQueryable<User> OwnAccount => Users.Where(u => u.Id == CurrentUserId);
-
-    // IgnoreQueryFilters: a user's own memberships decide which organizations they may enter, so they are read before
-    // any organization context exists (/me, T1.5). Only the organization filter is off, and only the caller's rows
-    // are read. It's off for the whole query, so callers join only Organizations to it (IFixFlowDbContext).
-    public IQueryable<OrganizationMembership> OwnMemberships =>
-        OrganizationMemberships.IgnoreQueryFilters([QueryFilters.Organization]).Where(m => m.UserId == CurrentUserId);
 
     /// <summary>Read by the organization filter on every query; EF Core turns it into a parameter.</summary>
     private Guid? CurrentOrganizationId => _currentUser.OrganizationId;
@@ -94,6 +87,7 @@ public class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlowDbConte
         try
         {
             domainEvents = await DispatchInTransactionAsync(cancellationToken);
+            SynchronizeMembershipRoles();
             written = await WriteAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
         catch
@@ -173,6 +167,7 @@ public class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlowDbConte
         builder.ApplyConfiguration(new UserConfiguration());
         builder.ApplyConfigurationsFromAssembly(
             InfrastructureAssembly.Instance, type => type != typeof(UserConfiguration));
+        ConfigureMembershipRoleRows(builder);
 
         // In public, not a module's schema: Npgsql quotes a qualified collation as one name ("properties.x") in a
         // column's COLLATE, so the column finds it through the search path

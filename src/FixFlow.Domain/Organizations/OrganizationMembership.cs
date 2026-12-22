@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using NodaTime;
 
 namespace FixFlow.Domain.Organizations;
@@ -8,7 +9,7 @@ namespace FixFlow.Domain.Organizations;
 /// </summary>
 public sealed class OrganizationMembership : AggregateRoot, IOrganizationOwned, IAuditable
 {
-    private readonly List<MembershipRole> _roles = [];
+    private FrozenSet<Role> _roles = FrozenSet<Role>.Empty;
 
     private OrganizationMembership(Guid userId, Instant joinedAt)
     {
@@ -29,7 +30,7 @@ public sealed class OrganizationMembership : AggregateRoot, IOrganizationOwned, 
     public Instant JoinedAt { get; private set; }
 
     /// <summary>At least one, without duplicates.</summary>
-    public IReadOnlyCollection<MembershipRole> Roles => _roles;
+    public IReadOnlySet<Role> Roles => _roles;
 
     public Guid OrganizationId { get; private set; }
 
@@ -63,7 +64,10 @@ public sealed class OrganizationMembership : AggregateRoot, IOrganizationOwned, 
         return membership;
     }
 
-    public bool HasRole(Role role) => _roles.Exists(r => r.Role == role);
+    public bool HasRole(Role role) => _roles.Contains(role);
+
+    // A materialized membership gets its existing grants without raising a role-change event.
+    internal void RestoreRoles(IEnumerable<Role> roles) => SetRoles(roles);
 
     /// <summary>
     /// Gives the member exactly these roles, and raises <see cref="MembershipRolesChanged"/> if that changes them.
@@ -125,15 +129,12 @@ public sealed class OrganizationMembership : AggregateRoot, IOrganizationOwned, 
             throw new DomainException("A member needs at least one role.");
         }
 
-        // Keep the roles that stay rather than replacing them all: removing a role and adding it back in the same save
-        // would be two rows with one key (membership, role)
-        var removed = _roles.RemoveAll(r => !wanted.Contains(r.Role));
-        var added = wanted.Where(role => !HasRole(role)).ToList();
-        foreach (var role in added)
+        if (_roles.SetEquals(wanted))
         {
-            _roles.Add(new MembershipRole(role));
+            return false;
         }
 
-        return removed > 0 || added.Count > 0;
+        _roles = wanted.ToFrozenSet();
+        return true;
     }
 }

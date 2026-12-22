@@ -60,7 +60,7 @@ public sealed class ActiveMembershipResolver(IFixFlowDbContext db, ICurrentUser 
                 (membership, organization) => new
                 {
                     organization.Id,
-                    Roles = membership.Roles.Select(role => role.Role).ToList(),
+                    membership.Roles,
                 })
             .SingleOrDefaultAsync(cancellationToken);
 

@@ -39,7 +39,7 @@ internal sealed class GetMeHandler(IFixFlowDbContext db) : IRequestHandler<GetMe
                 row.organization.Id,
                 row.organization.Name,
                 row.organization.Slug,
-                Roles = row.membership.Roles.Select(role => role.Role).ToList(),
+                row.membership.Roles,
             })
             .ToListAsync(cancellationToken);
 

@@ -11,6 +11,7 @@ internal sealed class OrganizationMembershipConfiguration : IEntityTypeConfigura
     public void Configure(EntityTypeBuilder<OrganizationMembership> builder)
     {
         builder.ToTable("organization_memberships", Schemas.Organizations);
+        builder.Ignore(membership => membership.Roles);
 
         // One membership per user and organization (§10). Led by the user: resolving the organization context (T1.5)
         // and /me look a user's memberships up.
@@ -22,13 +23,5 @@ internal sealed class OrganizationMembershipConfiguration : IEntityTypeConfigura
         builder.HasOne<Organization>().WithMany().HasForeignKey(m => m.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
 
-        // Owned, so a role can only be read through its membership, which the organization filter covers. The
-        // membership and the role are its key.
-        builder.OwnsMany(m => m.Roles, roles =>
-        {
-            roles.ToTable("membership_roles", Schemas.Organizations);
-            roles.WithOwner().HasForeignKey("MembershipId");
-            roles.HasKey("MembershipId", nameof(MembershipRole.Role));
-        });
     }
 }
