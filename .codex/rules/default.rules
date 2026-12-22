@@ -1,0 +1,67 @@
+# FixFlow command approvals for execution outside the sandbox.
+prefix_rule(
+    pattern = [["dotnet", "dotnet.exe"], ["build", "test", "run", "publish", "restore", "ef"]],
+    decision = "prompt",
+    justification = "The .NET SDK and EF tooling can execute project code and MSBuild targets.",
+    match = [
+        "dotnet build FixFlow.slnx",
+        "dotnet test tests/FixFlow.Domain.Tests",
+        "dotnet.exe run --project src/FixFlow.API",
+        "dotnet restore FixFlow.slnx",
+        "dotnet ef migrations script --idempotent --project src/FixFlow.Infrastructure --startup-project src/FixFlow.API",
+    ],
+    not_match = ["dotnet --info"],
+)
+
+prefix_rule(
+    pattern = [["dotnet", "dotnet.exe"], "tool", "restore"],
+    decision = "prompt",
+    justification = "Restoring local .NET tools can download tools from package sources.",
+    match = ["dotnet tool restore"],
+    not_match = ["dotnet tool list"],
+)
+
+# Frontend scripts run in web/. Playwright runs in tests/web-e2e/.
+prefix_rule(
+    pattern = [["npm", "npm.cmd", "npm.ps1", "npx", "npx.cmd", "npx.ps1"]],
+    decision = "prompt",
+    justification = "Package tools can download dependencies and execute scripts.",
+    match = [
+        "npm ci",
+        "npm.cmd test",
+        "npm.ps1 run gen:api",
+        "npx playwright install chromium",
+        "npx.cmd playwright test",
+    ],
+)
+
+prefix_rule(
+    pattern = [["docker", "docker.exe"], ["compose", "run"]],
+    decision = "prompt",
+    justification = "Docker can build or pull images, start or stop services, and change volumes.",
+    match = [
+        "docker compose up -d --wait",
+        "docker.exe compose --profile full up -d --build --wait",
+        "docker compose --profile full down",
+    ],
+    not_match = ["docker ps"],
+)
+
+# Read file contents and inspect directory entries.
+prefix_rule(
+    pattern = [["Get-Content", "Get-ChildItem", "Get-Item"]],
+    decision = "allow",
+    match = [
+        "Get-Content -LiteralPath AGENTS.md",
+        "Get-ChildItem -LiteralPath src -Force",
+        "Get-Item -LiteralPath FixFlow.slnx",
+    ],
+    not_match = ["Set-Content AGENTS.md example", "Remove-Item FixFlow.slnx"],
+)
+
+prefix_rule(
+    pattern = [["rg", "rg.exe"], "--files"],
+    decision = "allow",
+    match = ["rg --files", "rg.exe --files src"],
+    not_match = ["rg IEndpointModule src"],
+)
