@@ -1,6 +1,6 @@
 # E2E tests (tests/web-e2e/) — Agent Guide
 
-E2E-specific rules. The root `CLAUDE.md` rules still apply (no secrets, no real personal data).
+E2E-specific rules. The [root rules](../../AGENTS.md#3-non-negotiable-rules) still apply (no secrets, no real personal data).
 Background: `ARCHITECTURE.md` §19, plan P36 in `docs/plans/mvp.md`. Run all commands from `tests/web-e2e/`.
 
 ---
@@ -46,7 +46,7 @@ tests/web-e2e/
   `TestData`. No faker, no literal passwords.
 - Mail: `mailpit.messageTo(recipient)` waits for exactly one message to that address. Read only by recipient: the
   workers share one Mailpit, and its volume keeps mail from earlier runs.
-- Locators by role or label, as in `web/` (`web/CLAUDE.md` §8). Password fields need `{ exact: true }`, since their
+- Locators by role or label, as in `web/` ([web/AGENTS.md §8](../../web/AGENTS.md#8-tests)). Password fields need `{ exact: true }`, since their
   "Show password" toggle matches too.
 - Wait through web-first assertions (`expect(locator).toBeVisible()`, `expect(page).toHaveURL(...)`), never fixed
   sleeps. Await every Playwright call; lint's `no-floating-promises` catches a missing `await`.

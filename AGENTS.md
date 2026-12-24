@@ -26,7 +26,7 @@ Redis (cache + SignalR backplane) · RabbitMQ/MassTransit (Phase 2) · Azure Blo
 | Messaging / Redis / files | `ARCHITECTURE.md` §12, §13, §14 |
 | API / frontend conventions | `ARCHITECTURE.md` §15, §16 |
 | Security requirements (S1–S26) | `ARCHITECTURE.md` §17 |
-| Area-specific rules | `src/CLAUDE.md` (backend), `web/CLAUDE.md` (frontend), `tests/web-e2e/CLAUDE.md` (E2E) — loaded automatically when working in that folder |
+| Area-specific rules | [src/AGENTS.md](src/AGENTS.md) (backend), [web/AGENTS.md](web/AGENTS.md) (frontend), [tests/web-e2e/AGENTS.md](tests/web-e2e/AGENTS.md) (E2E) |
 | Current multi-step work | `docs/plans/*.md` |
 
 ---
@@ -86,7 +86,7 @@ Breaking these is a bug even if tests pass.
 
 ## 4. Code conventions
 
-**Backend** (details: `src/CLAUDE.md`)
+**Backend** (details: [src/AGENTS.md](src/AGENTS.md))
 - Clean Architecture: `Api → Application → Domain`; `Infrastructure` implements `Application` interfaces.
   Domain has no framework dependencies (NodaTime allowed).
 - One feature = one folder per module: command/query + handler + validator + endpoint mapping.
@@ -94,7 +94,7 @@ Breaking these is a bug even if tests pass.
 - Validation with FluentValidation; errors as Problem Details.
 - Nullable enabled, warnings as errors. Follow `.editorconfig`.
 
-**Frontend** (details: `web/CLAUDE.md`)
+**Frontend** (details: [web/AGENTS.md](web/AGENTS.md))
 - Feature folders: `web/src/features/<feature>/`. Shared UI in `web/src/shared/`.
 - Server state = TanStack Query (generated hooks); UI state = `useState`/context. No Redux/Zustand for API data.
 - MUI components and theme tokens — no ad-hoc CSS colors.
@@ -142,7 +142,7 @@ Keep the context window for the task, not for exploration noise.
 - **Multi-session or large tasks:** create/update `docs/plans/<task>.md` with goal, checklist and decisions made,
   so work can resume after a context reset without re-deriving it. Don't delete the plan when the task is merged.
 - **Don't re-derive settled decisions** — they are in `ARCHITECTURE.md` §3 and `docs/adr/`.
-- **Keep this file lean.** Area-specific detail belongs in `src/CLAUDE.md` / `web/CLAUDE.md`;
+- **Keep this file lean.** Area-specific detail belongs in [src/AGENTS.md](src/AGENTS.md) / [web/AGENTS.md](web/AGENTS.md);
   long explanations belong in `ARCHITECTURE.md` or ADRs.
 
 ---

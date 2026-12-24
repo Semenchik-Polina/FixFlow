@@ -47,18 +47,6 @@ prefix_rule(
     not_match = ["docker ps"],
 )
 
-# Read file contents and inspect directory entries.
-prefix_rule(
-    pattern = [["Get-Content", "Get-ChildItem", "Get-Item"]],
-    decision = "allow",
-    match = [
-        "Get-Content -LiteralPath AGENTS.md",
-        "Get-ChildItem -LiteralPath src -Force",
-        "Get-Item -LiteralPath FixFlow.slnx",
-    ],
-    not_match = ["Set-Content AGENTS.md example", "Remove-Item FixFlow.slnx"],
-)
-
 prefix_rule(
     pattern = [["rg", "rg.exe"], "--files"],
     decision = "allow",

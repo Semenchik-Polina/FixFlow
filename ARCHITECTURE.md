@@ -858,7 +858,7 @@ running the Compose stack, Cloudflare Tunnel for temporary demos, or free tiers 
 | Redis 7+ | HybridCache L2, SignalR backplane | Phase 2 | Compose |
 | RabbitMQ 3.13+ | Integration events | Phase 2 | Compose |
 | ClamAV | Malware scanning | Phase 2 | Container |
-| Stripe, Claude API, push provider | Payments, AI triage, mobile push | Phase 3 | Test modes |
+| Stripe, Claude/Cursor API, push provider | Payments, AI triage, mobile push | Phase 3 | Test modes |
 
 ### Key packages
 
