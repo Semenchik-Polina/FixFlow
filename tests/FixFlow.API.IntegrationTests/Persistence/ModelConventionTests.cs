@@ -60,8 +60,8 @@ public partial class ModelConventionTests(FixFlowApiFactory api)
         var violations = (await ModelAsync(nameof(FixFlowDbContext)))
             .GetEntityTypes()
             .Select(RootOwner)
-            // Its membership supplies the organization; MembershipRoles_AreScopedThroughTheirMembership checks it.
-            .Where(t => t.GetTableName() != "membership_roles")
+            // The parent supplies the organization; RoleRows_AreScopedThroughTheirParent checks it.
+            .Where(t => t.GetTableName() is not ("membership_roles" or "invite_roles"))
             .Where(t => !typeof(IOrganizationOwned).IsAssignableFrom(t.ClrType) && !global.Contains(t.ClrType))
             .Select(t => t.DisplayName())
             .Distinct();
@@ -83,6 +83,7 @@ public partial class ModelConventionTests(FixFlowApiFactory api)
         [
             // The request's organization, including the roles projected by Infrastructure
             nameof(IFixFlowDbContext.OrganizationMemberships),
+            nameof(IFixFlowDbContext.Invites),
             // The caller's own row
             nameof(IFixFlowDbContext.OwnAccount),
             // The caller's own memberships in every organization, read before any organization context exists
@@ -244,14 +245,26 @@ public partial class ModelConventionTests(FixFlowApiFactory api)
         Assert.Empty(violations);
     }
 
-    [Fact]
-    public async Task MembershipRoles_AreScopedThroughTheirMembership()
+    [Theory]
+    [InlineData("membership_roles", typeof(OrganizationMembership))]
+    [InlineData("invite_roles", typeof(Invite))]
+    public async Task RoleRows_AreScopedThroughTheirParent(string table, Type parentType)
     {
         var model = await ModelAsync(nameof(FixFlowDbContext));
-        var roles = Assert.Single(model.GetEntityTypes(), type => type.GetTableName() == "membership_roles");
+        var roles = Assert.Single(model.GetEntityTypes(), type => type.GetTableName() == table);
 
         Assert.NotNull(roles.FindDeclaredQueryFilter(QueryFilters.Organization));
-        Assert.Equal(typeof(OrganizationMembership), Assert.Single(roles.GetForeignKeys()).PrincipalEntityType.ClrType);
+        Assert.Equal(parentType, Assert.Single(roles.GetForeignKeys()).PrincipalEntityType.ClrType);
+    }
+
+    [Fact]
+    public async Task Invite_UsesStatusAndHashForConcurrency()
+    {
+        var model = await ModelAsync(nameof(FixFlowDbContext));
+        var invite = model.FindEntityType(typeof(Invite))!;
+
+        Assert.True(invite.FindProperty(nameof(Invite.Status))!.IsConcurrencyToken);
+        Assert.True(invite.FindProperty(nameof(Invite.TokenHash))!.IsConcurrencyToken);
     }
 
     [Fact]

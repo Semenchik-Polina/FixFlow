@@ -60,13 +60,7 @@ public sealed class Invite : AggregateRoot, IOrganizationOwned, IAuditable
     public static Invite Create(
         string email, IEnumerable<Role> roles, Guid? unitId, string tokenHash, IEnumerable<Role> actorRoles, Instant now)
     {
-        ArgumentNullException.ThrowIfNull(roles);
-
-        var requested = roles.ToHashSet();
-        if (requested.Count == 0 || requested.Any(role => !Enum.IsDefined(role)))
-        {
-            throw new DomainException("An invite needs at least one valid role and can only grant valid roles.");
-        }
+        var requested = ValidateRoles(roles);
 
         EnsureCanGrant(actorRoles, requested.Contains(Role.Admin));
 
@@ -96,7 +90,7 @@ public sealed class Invite : AggregateRoot, IOrganizationOwned, IAuditable
             TokenHash = tokenHash,
             ExpiresAt = now + _lifetime,
             Status = InviteStatus.Pending,
-            Roles = requested.ToFrozenSet(),
+            Roles = requested,
         };
     }
 
@@ -146,6 +140,22 @@ public sealed class Invite : AggregateRoot, IOrganizationOwned, IAuditable
 
         ExpiresAt = now + _lifetime;
         TokenHash = tokenHash;
+    }
+
+    // Materialization restores the originally granted roles without making a domain change.
+    internal void RestoreRoles(IEnumerable<Role> roles) => Roles = ValidateRoles(roles);
+
+    private static FrozenSet<Role> ValidateRoles(IEnumerable<Role> roles)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+
+        var requested = roles.ToFrozenSet();
+        if (requested.Count == 0 || requested.Any(role => !Enum.IsDefined(role)))
+        {
+            throw new DomainException("An invite needs at least one valid role and can only grant valid roles.");
+        }
+
+        return requested;
     }
 
     private void EnsurePending()

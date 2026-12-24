@@ -20,7 +20,7 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -133,6 +133,75 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_users_normalized_user_name");
 
                     b.ToTable("users", "identity");
+                });
+
+            modelBuilder.Entity("FixFlow.Domain.Organizations.Invite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("email");
+
+                    b.Property<Instant>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TokenHash")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<Instant?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invites");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_invites_organization_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invites_token_hash");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_invites_unit_id");
+
+                    b.ToTable("invites", "organizations");
                 });
 
             modelBuilder.Entity("FixFlow.Domain.Organizations.Organization", b =>
@@ -315,6 +384,61 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("properties", "properties");
                 });
 
+            modelBuilder.Entity("FixFlow.Domain.Properties.TenantUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Instant?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<Instant?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenant_units");
+
+                    b.HasIndex("MembershipId")
+                        .HasDatabaseName("ix_tenant_units_membership_id");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_tenant_units_unit_id");
+
+                    b.HasIndex("OrganizationId", "MembershipId", "UnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenant_units_organization_id_membership_id_unit_id")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("tenant_units", "properties");
+                });
+
             modelBuilder.Entity("FixFlow.Domain.Properties.Unit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -368,6 +492,38 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                         .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("units", "properties");
+                });
+
+            modelBuilder.Entity("FixFlow.Infrastructure.Persistence.FixFlowDbContext+InviteRoleRow", b =>
+                {
+                    b.Property<Guid>("InviteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invite_id");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.HasKey("InviteId", "Role")
+                        .HasName("pk_invite_roles");
+
+                    b.ToTable("invite_roles", "organizations");
+                });
+
+            modelBuilder.Entity("FixFlow.Infrastructure.Persistence.FixFlowDbContext+MembershipRoleRow", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.HasKey("MembershipId", "Role")
+                        .HasName("pk_membership_roles");
+
+                    b.ToTable("membership_roles", "organizations");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -451,6 +607,22 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("user_tokens", "identity");
                 });
 
+            modelBuilder.Entity("FixFlow.Domain.Organizations.Invite", b =>
+                {
+                    b.HasOne("FixFlow.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invites_organizations_organization_id");
+
+                    b.HasOne("FixFlow.Domain.Properties.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_invites_units_unit_id");
+                });
+
             modelBuilder.Entity("FixFlow.Domain.Organizations.OrganizationMembership", b =>
                 {
                     b.HasOne("FixFlow.Domain.Organizations.Organization", null)
@@ -466,28 +638,6 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_organization_memberships_users_user_id");
-
-                    b.OwnsMany("FixFlow.Domain.Organizations.MembershipRole", "Roles", b1 =>
-                        {
-                            b1.Property<Guid>("MembershipId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("membership_id");
-
-                            b1.Property<string>("Role")
-                                .HasColumnType("text")
-                                .HasColumnName("role");
-
-                            b1.HasKey("MembershipId", "Role")
-                                .HasName("pk_membership_roles");
-
-                            b1.ToTable("membership_roles", "organizations");
-
-                            b1.WithOwner()
-                                .HasForeignKey("MembershipId")
-                                .HasConstraintName("fk_membership_roles_organization_memberships_membership_id");
-                        });
-
-                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("FixFlow.Domain.Properties.Property", b =>
@@ -498,6 +648,30 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_properties_organizations_organization_id");
+                });
+
+            modelBuilder.Entity("FixFlow.Domain.Properties.TenantUnit", b =>
+                {
+                    b.HasOne("FixFlow.Domain.Organizations.OrganizationMembership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_units_organization_memberships_membership_id");
+
+                    b.HasOne("FixFlow.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_units_organizations_organization_id");
+
+                    b.HasOne("FixFlow.Domain.Properties.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_units_units_unit_id");
                 });
 
             modelBuilder.Entity("FixFlow.Domain.Properties.Unit", b =>
@@ -515,6 +689,30 @@ namespace FixFlow.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_units_properties_property_id");
+                });
+
+            modelBuilder.Entity("FixFlow.Infrastructure.Persistence.FixFlowDbContext+InviteRoleRow", b =>
+                {
+                    b.HasOne("FixFlow.Domain.Organizations.Invite", "Invite")
+                        .WithMany()
+                        .HasForeignKey("InviteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invite_roles_invites_invite_id");
+
+                    b.Navigation("Invite");
+                });
+
+            modelBuilder.Entity("FixFlow.Infrastructure.Persistence.FixFlowDbContext+MembershipRoleRow", b =>
+                {
+                    b.HasOne("FixFlow.Domain.Organizations.OrganizationMembership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_membership_roles_organization_memberships_membership_id");
+
+                    b.Navigation("Membership");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

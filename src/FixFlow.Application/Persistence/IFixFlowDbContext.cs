@@ -27,6 +27,9 @@ public interface IFixFlowDbContext
     /// <summary>The request's organization's memberships and their roles, for reads.</summary>
     IQueryable<OrganizationMembershipRead> OrganizationMemberships { get; }
 
+    /// <summary>The request's organization's invites and their originally granted roles, for reads.</summary>
+    IQueryable<InviteRead> Invites { get; }
+
     /// <summary>The request's organization's properties that aren't archived (organization and soft-delete filters).</summary>
     DbSet<Property> Properties { get; }
 
@@ -35,6 +38,9 @@ public interface IFixFlowDbContext
     /// don't look at the property: a unit of an archived property stays visible, so load the property first.
     /// </summary>
     DbSet<Unit> Units { get; }
+
+    /// <summary>The request's organization's tenant-unit links that have not been removed.</summary>
+    DbSet<TenantUnit> TenantUnits { get; }
 
     /// <summary>The caller's own account: one row when signed in, none for an anonymous caller.</summary>
     IQueryable<User> OwnAccount { get; }
@@ -53,6 +59,16 @@ public interface IFixFlowDbContext
 
     /// <summary>Loads a membership with its roles for changes in the current organization.</summary>
     Task<OrganizationMembership?> FindOrganizationMembershipAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Tracks a new invite and its roles for insertion in the current organization.</summary>
+    /// <param name="invite">The invite to insert.</param>
+    void AddInvite(Invite invite);
+
+    /// <summary>Loads an invite with its originally granted roles for changes in the current organization.</summary>
+    /// <param name="id">The invite's ID.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The tracked invite, or null if it is outside the current organization or does not exist.</returns>
+    Task<Invite?> FindInviteAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>For a command that saves more than once in one transaction (<c>BeginTransactionAsync</c>).</summary>
     DatabaseFacade Database { get; }

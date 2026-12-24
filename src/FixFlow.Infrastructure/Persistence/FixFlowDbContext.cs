@@ -60,6 +60,9 @@ public partial class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlo
 
     public DbSet<Unit> Units => Set<Unit>();
 
+    /// <inheritdoc />
+    public DbSet<TenantUnit> TenantUnits => Set<TenantUnit>();
+
     public IQueryable<User> OwnAccount => Users.Where(u => u.Id == CurrentUserId);
 
     /// <summary>Read by the organization filter on every query; EF Core turns it into a parameter.</summary>
@@ -87,6 +90,7 @@ public partial class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlo
         try
         {
             domainEvents = await DispatchInTransactionAsync(cancellationToken);
+            await ValidateInviteAndTenantUnitReferencesAsync(cancellationToken);
             SynchronizeMembershipRoles();
             written = await WriteAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
@@ -168,6 +172,7 @@ public partial class FixFlowDbContext : IdentityUserContext<User, Guid>, IFixFlo
         builder.ApplyConfigurationsFromAssembly(
             InfrastructureAssembly.Instance, type => type != typeof(UserConfiguration));
         ConfigureMembershipRoleRows(builder);
+        ConfigureInviteRoleRows(builder);
 
         // In public, not a module's schema: Npgsql quotes a qualified collation as one name ("properties.x") in a
         // column's COLLATE, so the column finds it through the search path
