@@ -1,6 +1,6 @@
 # Frontend (web/) — Agent Guide
 
-Frontend-specific rules. The root `CLAUDE.md` rules still apply (cookie auth, never edit generated files).
+Frontend-specific rules. The [root rules](../AGENTS.md#3-non-negotiable-rules) still apply (cookie auth, never edit generated files).
 Background: `ARCHITECTURE.md` §16. Run all commands from `web/`.
 
 ---
@@ -126,7 +126,7 @@ web/src/
   `problem(...)` / `validationProblem(...)` for error answers. Org pages need `givenSignedIn`, or their layout shows
   "Organization not found". A test that depends on the `X-Organization` header needs a browser router, because
   `http.ts` reads the slug from `window.location`.
-- E2E: Playwright in `tests/web-e2e/`, its own package with its own guide (`tests/web-e2e/CLAUDE.md`).
+- E2E: Playwright in `tests/web-e2e/`, its own package with its own guide ([tests/web-e2e/AGENTS.md](../tests/web-e2e/AGENTS.md)).
 - A page with a DataGrid: load its module in `beforeAll` (`PropertiesPage.test.tsx`). The route loads it lazily, and the
   first load can outlast a `findBy`'s 1 s.
 - MSW: a handler added later wins, and `*/properties/:id` also matches `*/properties/time-zones`

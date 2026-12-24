@@ -1,6 +1,6 @@
 # Backend (src/) — Agent Guide
 
-Backend-specific rules. The root `CLAUDE.md` rules (tenant isolation, authorization, time, IDs) still apply.
+Backend-specific rules. The [root rules](../AGENTS.md#3-non-negotiable-rules) (tenant isolation, authorization, time, IDs) still apply.
 Background: `ARCHITECTURE.md` §4, §7–§15.
 
 ---
