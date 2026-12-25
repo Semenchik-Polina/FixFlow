@@ -43,7 +43,7 @@
   <!-- SMTP (plan A12). The API gets ValidateDataAnnotations from the shared framework; Infrastructure, which checks
        SmtpOptions, needs the package: keep it on the Microsoft.Extensions.Options version EF Core brings. -->
   <ItemGroup Label="Email">
-    <PackageVersion Include="MailKit" Version="5.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.1" />
   </ItemGroup>
   <!-- HybridCache, in-process only until Phase 2 adds Redis (plan A7). Its abstraction comes with
