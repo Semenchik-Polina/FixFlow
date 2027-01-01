@@ -43,7 +43,7 @@
   <!-- SMTP (plan A12). The API gets ValidateDataAnnotations from the shared framework; Infrastructure, which checks
        SmtpOptions, needs the package: keep it on the Microsoft.Extensions.Options version EF Core brings. -->
   <ItemGroup Label="Email">
-    <PackageVersion Include="MailKit" Version="5.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.1" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.1" />
   </ItemGroup>
   <!-- HybridCache, in-process only until Phase 2 adds Redis (plan A7). Its abstraction comes with
@@ -54,7 +54,7 @@
   </ItemGroup>
   <!-- The app's IClock (T0.8) and the tests' FakeClock must come from the same NodaTime -->
   <ItemGroup Label="Time">
-    <PackageVersion Include="NodaTime" Version="3.3.7" />
+    <PackageVersion Include="NodaTime" Version="3.3.9" />
     <PackageVersion Include="NodaTime.Serialization.SystemTextJson" Version="1.4.0" />
   </ItemGroup>
   <!-- MediatR stays on the Apache-2.0 12.x line (ADR 0004) -->
@@ -71,7 +71,7 @@
   <ItemGroup Label="Tests">
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
+    <PackageVersion Include="NodaTime.Testing" Version="3.3.9" />
     <PackageVersion Include="Testcontainers" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
